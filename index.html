@@ -477,7 +477,7 @@ footer{margin-top:30px;padding-top:16px;border-top:1px dashed var(--line-2);
   <footer>
     บริษัท ไชยจันลา จำกัด · RANGSAN Academy · SAO Café · RANGSAN Coffee<br>
     จองรอบถัดไป LINE @saocafe · IG saocafe_official<br>
-    <span style="opacity:.55">v70 · 11 ธ.ค. 2569</span>
+    <span style="opacity:.55">v71 · 11 ธ.ค. 2569</span>
   </footer>
 </div>
 <div class="lib" id="lib"><div class="libbox" id="libBox"></div></div>
@@ -916,7 +916,7 @@ function exportLog(){
   el.download = "byt-players.csv";
   el.click();
 }
-const APP_VER = "v70 · 11 ธ.ค. 2569";
+const APP_VER = "v71 · 11 ธ.ค. 2569";
 async function pullCentral(url){
   if(!url) return null;
   try{
@@ -1011,6 +1011,7 @@ async function sbStats(){
       all: rows.length, today: t.length,
       top: t.slice().sort((a,b)=>(b.points||0)-(a.points||0) || (b.score||0)-(a.score||0)).slice(0,5)
              .map(x => ({name:x.name, type:x.mbti, score:x.score, points:x.points, photo:x.photo})),
+      fromDB: true,
       bestType: best ? `${best[0]} (${best[1]} คน)` : "",
       topAll: topAll,
       ranked: rows.slice()
@@ -1288,7 +1289,8 @@ async function openBoard(){
   const draw = st => {
     box.innerHTML = `
       <div class="libhead"><h3>ตารางคะแนนสูงสุด</h3><button id="bdClose">ปิด</button></div>
-      <p class="sub">เรียงจากคะแนนมากไปน้อย · วันนี้ ${st.today} คน · สะสม ${st.all} คน
+      <p class="sub">วันนี้ ${st.today} คน · สะสม ${st.all} คน · อ่านรายชื่อได้ ${(st.ranked||st.topAll||[]).length} แถว
+        · ข้อมูลจาก${st.fromDB ? "ฐานข้อมูลกลาง" : "เครื่องนี้"}
         <span style="color:var(--world)">· อัปเดตสดทุก 20 วินาที</span></p>
       <div class="card"><div class="boardscroll"><div class="rows">
         ${rankRows(st.ranked || st.topAll, null)}
@@ -1304,6 +1306,17 @@ async function openBoard(){
   const pull = async () => {
     if(!document.getElementById("lib").classList.contains("on")){ stopBoardTimer(); return; }
     const rs = await remoteStats();
+    let peek = "";
+    if(sbOn()){
+      try{
+        const rr = await fetch(sbBase() + "/byt_players?select=*&order=created_at.desc&limit=3",
+          {headers: sbHead()});
+        const txt = await rr.text();
+        peek = rr.ok
+          ? "<br>ตัวอย่างข้อมูลล่าสุด: " + esc(txt.slice(0,260))
+          : "<br>อ่านตารางไม่ได้ (" + rr.status + "): " + esc(txt.slice(0,160));
+      }catch(e){ peek = "<br>อ่านตารางไม่ได้: " + esc(e.message||""); }
+    }
     if(rs && document.getElementById("lib").classList.contains("on")) draw(rs);
   };
   await pull();
@@ -1510,7 +1523,8 @@ function adminForm(){
         : (sbOn() ? "ไม่ผ่าน — เช็ก URL กับ anon key และว่ารัน SQL สร้างตารางแล้วหรือยัง"
                   : "ไม่ผ่าน — เช็กว่า Deploy เป็น Anyone และลิงก์ลงท้าย /exec")}<br>
       <span style="opacity:.75">ช่องทางที่ใช้อยู่: ${sbOn() ? "Supabase" : (CFG.syncUrl ? "Apps Script" : "เก็บในเครื่องอย่างเดียว")}</span>
-      ${SB_MISSING.length ? `<br><span style="color:#C0392B">ตารางยังไม่มีคอลัมน์: ${SB_MISSING.join(", ")} — รันไฟล์ SQL เพิ่มคอลัมน์เพื่อให้เก็บครบ</span>` : ""}`;
+      ${SB_MISSING.length ? `<br><span style="color:#C0392B">ตารางยังไม่มีคอลัมน์: ${SB_MISSING.join(", ")} — รันไฟล์ SQL เพิ่มคอลัมน์เพื่อให้เก็บครบ</span>` : ""}
+      ${peek}`;
   };
   document.getElementById("adSum").onclick = () => { closeAdmin(); openSum(); };
   document.getElementById("adStockSave").onclick = async () => {
@@ -2621,10 +2635,11 @@ function rankRows(list, mySerial){
 }
 function fullBoardHTML(st, mySerial){
   const list = st.ranked || st.topAll || [];
+  const src = st.fromDB ? "ฐานข้อมูลกลาง" : "เครื่องนี้เท่านั้น";
   return `<div class="divider">อันดับคะแนนทั้งหมด</div>
     <div class="card">
       <h3>ผู้เล่นทั้งหมด ${list.length} คน</h3>
-      <p class="sub">เรียงจากคะแนนมากไปน้อย · เลื่อนดูได้ทั้งตาราง</p>
+      <p class="sub">เรียงจากคะแนนมากไปน้อย · ข้อมูลจาก${src} · อ่านได้ ${list.length} แถว</p>
       <div class="boardscroll"><div class="rows">${rankRows(list, mySerial)}</div></div>
     </div>`;
 }
