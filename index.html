@@ -477,7 +477,7 @@ footer{margin-top:30px;padding-top:16px;border-top:1px dashed var(--line-2);
   <footer>
     บริษัท ไชยจันลา จำกัด · RANGSAN Academy · SAO Café · RANGSAN Coffee<br>
     จองรอบถัดไป LINE @saocafe · IG saocafe_official<br>
-    <span style="opacity:.55">v69 · 11 ธ.ค. 2569</span>
+    <span style="opacity:.55">v70 · 11 ธ.ค. 2569</span>
   </footer>
 </div>
 <div class="lib" id="lib"><div class="libbox" id="libBox"></div></div>
@@ -916,7 +916,7 @@ function exportLog(){
   el.download = "byt-players.csv";
   el.click();
 }
-const APP_VER = "v69 · 11 ธ.ค. 2569";
+const APP_VER = "v70 · 11 ธ.ค. 2569";
 async function pullCentral(url){
   if(!url) return null;
   try{
@@ -1280,24 +1280,35 @@ function openSum(){
     a.href = URL.createObjectURL(blob); a.download = "byt-stock-summary.csv"; a.click();
   };
 }
+let boardTimer = null, homeTimer = null;
+function stopBoardTimer(){ if(boardTimer){ clearInterval(boardTimer); boardTimer = null; } }
 async function openBoard(){
   const box = document.getElementById("libBox");
   const local = logStats();
   const draw = st => {
     box.innerHTML = `
       <div class="libhead"><h3>ตารางคะแนนสูงสุด</h3><button id="bdClose">ปิด</button></div>
-      <p class="sub">เรียงจากคะแนนมากไปน้อย · วันนี้ ${st.today} คน · สะสม ${st.all} คน</p>
+      <p class="sub">เรียงจากคะแนนมากไปน้อย · วันนี้ ${st.today} คน · สะสม ${st.all} คน
+        <span style="color:var(--world)">· อัปเดตสดทุก 20 วินาที</span></p>
       <div class="card"><div class="boardscroll"><div class="rows">
         ${rankRows(st.ranked || st.topAll, null)}
       </div></div></div>
       <p class="sub" style="margin-top:12px">คะแนนเต็ม 100 · มาจากการทำครบทุกขั้นตอนและเกมทายกลิ่น</p>`;
-    document.getElementById("bdClose").onclick = () =>
+    document.getElementById("bdClose").onclick = () => {
+      stopBoardTimer();
       document.getElementById("lib").classList.remove("on");
+    };
   };
   draw(local);
   document.getElementById("lib").classList.add("on");
-  const rs = await remoteStats();
-  if(rs && document.getElementById("lib").classList.contains("on")) draw(rs);
+  const pull = async () => {
+    if(!document.getElementById("lib").classList.contains("on")){ stopBoardTimer(); return; }
+    const rs = await remoteStats();
+    if(rs && document.getElementById("lib").classList.contains("on")) draw(rs);
+  };
+  await pull();
+  stopBoardTimer();
+  boardTimer = setInterval(pull, 20000);   /* รีเฟรชทุก 20 วินาที ระหว่างเปิดตารางอยู่ */
 }
 function openLib(){
   const box = document.getElementById("libBox");
@@ -1893,13 +1904,19 @@ function vStart(){
   const inp = document.getElementById("nm");
   const start = () => { S.name = inp.value.trim() || "คุณ"; S.qi=0; S.ans=[]; go("quiz"); };
   cwBind();
-  remoteStats().then(rs => {
-    if(!rs) return;
-    const t = document.getElementById("playsToday"), a = document.getElementById("playsAll");
-    if(t) t.textContent = rs.today;
+  const pullHome = async () => {
+    const t = document.getElementById("playsToday");
+    if(!t){ if(homeTimer){ clearInterval(homeTimer); homeTimer = null; } return; }
+    const rs = await remoteStats();
+    if(!rs || !document.getElementById("playsToday")) return;
+    document.getElementById("playsToday").textContent = rs.today;
+    const a = document.getElementById("playsAll");
     if(a) a.textContent = `สะสมทั้งหมด ${rs.all} คน` +
       (rs.bestType ? ` · ไทป์ที่มาบ่อยสุด ${rs.bestType}` : "");
-  });
+  };
+  pullHome();
+  if(homeTimer) clearInterval(homeTimer);
+  homeTimer = setInterval(pullHome, 30000);   /* หน้าแรกเดินสดทุก 30 วินาที */
   const bo = document.getElementById("bdOpen");
   if(bo) bo.onclick = openBoard;
   const lo = document.getElementById("libOpen");
@@ -2757,6 +2774,13 @@ function vCard(){
     if(el("lbRows") && Array.isArray(rs.top)) el("lbRows").innerHTML = lbHTML(rs.top.slice(0,5));
     if(el("bestBox")) el("bestBox").innerHTML = fullBoardHTML(rs, S.serial);
   });
+  setTimeout(() => {
+    if(SCREENS[S.screen] !== "card") return;
+    remoteStats().then(rs => {
+      const box = document.getElementById("bestBox");
+      if(rs && box && SCREENS[S.screen] === "card") box.innerHTML = fullBoardHTML(rs, S.serial);
+    });
+  }, 8000);
   bar("เริ่มใหม่สำหรับผู้เรียนคนถัดไป", () => {
     if(S.photoURL) URL.revokeObjectURL(S.photoURL);
     Object.assign(S,{name:"",qi:0,ans:[],counts:null,logged:false,deducted:[],serialTmp:String(Date.now()),photoFile:null,photoURL:"",type:"",picks:[],touch:"",forced:"",rerolled:false,
