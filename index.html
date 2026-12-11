@@ -367,6 +367,12 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--world);outline-
   background:var(--world-t);color:var(--world);font-size:13px;font-weight:600}
 .lbrow{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px dashed var(--line-2)}
 .lbrow:first-child{border-top:0}
+.lbrow.me{background:var(--world-t);border-radius:12px;padding-left:8px;padding-right:8px;
+  margin:2px -8px;border-top-color:transparent}
+.boardscroll{max-height:62vh;overflow-y:auto;margin-top:8px;
+  -webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.boardscroll::-webkit-scrollbar{width:5px}
+.boardscroll::-webkit-scrollbar-thumb{background:var(--line-2);border-radius:5px}
 .lbrow .who{flex:1;min-width:0;font-size:14.5px}
 .lbrow .who small{display:block;color:var(--ink-3);font-size:12.5px}
 .lbrow .sc{flex:none;font-weight:700;color:var(--world)}
@@ -471,7 +477,7 @@ footer{margin-top:30px;padding-top:16px;border-top:1px dashed var(--line-2);
   <footer>
     บริษัท ไชยจันลา จำกัด · RANGSAN Academy · SAO Café · RANGSAN Coffee<br>
     จองรอบถัดไป LINE @saocafe · IG saocafe_official<br>
-    <span style="opacity:.55">v67 · 11 ธ.ค. 2569</span>
+    <span style="opacity:.55">v68 · 11 ธ.ค. 2569</span>
   </footer>
 </div>
 <div class="lib" id="lib"><div class="libbox" id="libBox"></div></div>
@@ -892,7 +898,11 @@ function logStats(){
     .slice(0,10)
     .map(r => ({name:r.name, type:r.type, score:r.score, points:r.points, photo:r.photo,
                 when:new Date(r.t).toLocaleDateString("th-TH")}));
-  return {all: a.length, today: t.length, top, best, topAll, list: a};
+  const ranked = a.slice()
+    .sort((x,y) => (y.points||0)-(x.points||0) || (y.score||0)-(x.score||0) || x.t - y.t)
+    .map(r => ({name:r.name, type:r.type, score:r.score, points:r.points, photo:r.photo,
+                serial:r.serial, when:new Date(r.t).toLocaleDateString("th-TH")}));
+  return {all: a.length, today: t.length, top, best, topAll, ranked, list: a};
 }
 function exportLog(){
   const a = readLog();
@@ -906,7 +916,7 @@ function exportLog(){
   el.download = "byt-players.csv";
   el.click();
 }
-const APP_VER = "v67 · 11 ธ.ค. 2569";
+const APP_VER = "v68 · 11 ธ.ค. 2569";
 async function pullCentral(url){
   if(!url) return null;
   try{
@@ -980,7 +990,7 @@ async function sbAddPlay(rec){
 async function sbStats(){
   try{
     const sel = n => sbBase() + "/byt_players?select=" + n + "&order=created_at.desc&limit=1000";
-    let r = await fetch(sel("name,mbti,score,points,photo,created_at"), {headers: sbHead()});
+    let r = await fetch(sel("name,mbti,score,points,photo,serial,created_at"), {headers: sbHead()});
     if(!r.ok){
       r = await fetch(sel("name,mbti,score,photo,created_at"), {headers: sbHead()});
       if(!r.ok) r = await fetch(sel("name,mbti,score,created_at"), {headers: sbHead()});
@@ -1002,7 +1012,12 @@ async function sbStats(){
       top: t.slice().sort((a,b)=>(b.points||0)-(a.points||0) || (b.score||0)-(a.score||0)).slice(0,5)
              .map(x => ({name:x.name, type:x.mbti, score:x.score, points:x.points, photo:x.photo})),
       bestType: best ? `${best[0]} (${best[1]} คน)` : "",
-      topAll: topAll
+      topAll: topAll,
+      ranked: rows.slice()
+        .sort((a,b) => (b.points||0)-(a.points||0) || (b.score||0)-(a.score||0)
+                        || new Date(a.created_at)-new Date(b.created_at))
+        .map(x => ({name:x.name, type:x.mbti, score:x.score, points:x.points, photo:x.photo,
+                    serial:x.serial, when:new Date(x.created_at).toLocaleDateString("th-TH")}))
     };
   }catch(e){ return null; }
 }
@@ -1271,15 +1286,10 @@ async function openBoard(){
   const draw = st => {
     box.innerHTML = `
       <div class="libhead"><h3>ตารางคะแนนสูงสุด</h3><button id="bdClose">ปิด</button></div>
-      <p class="sub">10 อันดับแรกตั้งแต่เปิดกิจกรรม · วันนี้ ${st.today} คน · สะสม ${st.all} คน</p>
-      ${st.topAll && st.topAll.length
-        ? `<div class="card"><div class="rows">
-            ${st.topAll.slice(0,10).map((r,i) => `<div class="lbrow">
-              <b style="width:26px;text-align:center">${MEDAL[i]||(i+1)}</b>${avatar(r)}
-              <span class="who">${esc(r.name||"ไม่ระบุชื่อ")}<small>${esc(r.type||"")}${r.when ? " · " + esc(r.when) : ""} · ทายกลิ่น ${r.score}/${SMELL.length}</small></span>
-              <span class="sc">${r.points != null ? r.points + " คะแนน" : r.score + "/" + SMELL.length}</span></div>`).join("")}
-          </div></div>`
-        : `<div class="card"><p class="sub">ยังไม่มีใครเล่น เริ่มคนแรกได้เลย</p></div>`}
+      <p class="sub">เรียงจากคะแนนมากไปน้อย · วันนี้ ${st.today} คน · สะสม ${st.all} คน</p>
+      <div class="card"><div class="boardscroll"><div class="rows">
+        ${rankRows(st.ranked || st.topAll, null)}
+      </div></div></div>
       <p class="sub" style="margin-top:12px">คะแนนเต็ม 100 · มาจากการทำครบทุกขั้นตอนและเกมทายกลิ่น</p>`;
     document.getElementById("bdClose").onclick = () =>
       document.getElementById("lib").classList.remove("on");
@@ -2580,6 +2590,26 @@ function lbHTML(list){
     <span class="sc">${r.points != null ? r.points + " คะแนน" : r.score + "/" + SMELL.length}</span></div>`).join("");
 }
 const MEDAL = ["🥇","🥈","🥉"];
+function rankRows(list, mySerial){
+  if(!list || !list.length) return `<div class="lbrow"><span class="who">ยังไม่มีใครเล่น</span></div>`;
+  return list.map((r,i) => {
+    const me = mySerial && r.serial === mySerial;
+    return `<div class="lbrow${me ? " me" : ""}">
+      <b style="width:28px;text-align:center">${MEDAL[i]||(i+1)}</b>${avatar(r)}
+      <span class="who">${esc(r.name||"ไม่ระบุชื่อ")}${me ? ' <i style="font-style:normal;color:var(--world)">· คุณ</i>' : ""}
+        <small>${esc(r.type||"")}${r.when ? " · " + esc(r.when) : ""} · ทายกลิ่น ${r.score}/${SMELL.length}</small></span>
+      <span class="sc">${r.points != null ? r.points : r.score * 20}</span></div>`;
+  }).join("");
+}
+function fullBoardHTML(st, mySerial){
+  const list = st.ranked || st.topAll || [];
+  return `<div class="divider">อันดับคะแนนทั้งหมด</div>
+    <div class="card">
+      <h3>ผู้เล่นทั้งหมด ${list.length} คน</h3>
+      <p class="sub">เรียงจากคะแนนมากไปน้อย · เลื่อนดูได้ทั้งตาราง</p>
+      <div class="boardscroll"><div class="rows">${rankRows(list, mySerial)}</div></div>
+    </div>`;
+}
 function bestHTML(list){
   if(!list || !list.length) return "";
   return `<div class="divider">ตารางคะแนนสูงสุด 10 อันดับ</div>
@@ -2642,7 +2672,7 @@ function vCard(){
       <p class="sub" id="statSrc2" style="margin-top:12px"></p>
       <p class="sub" style="margin-top:12px" id="statSrc">นับจากเครื่องนี้เครื่องเดียว</p>
     </div>
-    <div id="bestBox">${bestHTML(st.topAll)}</div>
+    <div id="bestBox">${fullBoardHTML(st, S.serial)}</div>
     <div class="divider">ครั้งหน้าเจอกัน</div>
     <div class="card">
       <div class="rows">
@@ -2724,7 +2754,7 @@ function vCard(){
       `สะสมทั้งหมด ${rs.all} คน` + (rs.bestType ? ` · ไทป์ที่มาบ่อยที่สุดคือ ${rs.bestType}` : "");
     if(el("statSrc")) el("statSrc").textContent = "ยอดรวมทุกเครื่องจากฐานข้อมูลออนไลน์";
     if(el("lbRows") && Array.isArray(rs.top)) el("lbRows").innerHTML = lbHTML(rs.top.slice(0,5));
-    if(el("bestBox")) el("bestBox").innerHTML = bestHTML(rs.topAll);
+    if(el("bestBox")) el("bestBox").innerHTML = fullBoardHTML(rs, S.serial);
   });
   bar("เริ่มใหม่สำหรับผู้เรียนคนถัดไป", () => {
     if(S.photoURL) URL.revokeObjectURL(S.photoURL);
