@@ -477,7 +477,7 @@ footer{margin-top:30px;padding-top:16px;border-top:1px dashed var(--line-2);
   <footer>
     บริษัท ไชยจันลา จำกัด · RANGSAN Academy · SAO Café · RANGSAN Coffee<br>
     จองรอบถัดไป LINE @saocafe · IG saocafe_official<br>
-    <span style="opacity:.55">v71 · 11 ธ.ค. 2569</span>
+    <span style="opacity:.55">v72 · 11 ธ.ค. 2569</span>
   </footer>
 </div>
 <div class="lib" id="lib"><div class="libbox" id="libBox"></div></div>
@@ -916,7 +916,7 @@ function exportLog(){
   el.download = "byt-players.csv";
   el.click();
 }
-const APP_VER = "v71 · 11 ธ.ค. 2569";
+const APP_VER = "v72 · 11 ธ.ค. 2569";
 async function pullCentral(url){
   if(!url) return null;
   try{
@@ -2619,7 +2619,7 @@ function lbHTML(list){
   return list.map((r,i) => `<div class="lbrow">
     <b style="width:18px;color:var(--ink-3)">${i+1}</b>${avatar(r)}
     <span class="who">${esc(r.name||"ไม่ระบุชื่อ")}<small>${esc(r.type||"")} · ทายกลิ่น ${r.score}/${SMELL.length}</small></span>
-    <span class="sc">${r.points != null ? r.points + " คะแนน" : r.score + "/" + SMELL.length}</span></div>`).join("");
+    <span class="sc">${r.points != null ? r.points + " คะแนน" : "—"}</span></div>`).join("");
 }
 const MEDAL = ["🥇","🥈","🥉"];
 function rankRows(list, mySerial){
@@ -2630,7 +2630,7 @@ function rankRows(list, mySerial){
       <b style="width:28px;text-align:center">${MEDAL[i]||(i+1)}</b>${avatar(r)}
       <span class="who">${esc(r.name||"ไม่ระบุชื่อ")}${me ? ' <i style="font-style:normal;color:var(--world)">· คุณ</i>' : ""}
         <small>${esc(r.type||"")}${r.when ? " · " + esc(r.when) : ""} · ทายกลิ่น ${r.score}/${SMELL.length}</small></span>
-      <span class="sc">${r.points != null ? r.points : r.score * 20}</span></div>`;
+      <span class="sc">${r.points != null ? r.points + " คะแนน" : "—"}</span></div>`;
   }).join("");
 }
 function fullBoardHTML(st, mySerial){
@@ -2639,7 +2639,8 @@ function fullBoardHTML(st, mySerial){
   return `<div class="divider">อันดับคะแนนทั้งหมด</div>
     <div class="card">
       <h3>ผู้เล่นทั้งหมด ${list.length} คน</h3>
-      <p class="sub">เรียงจากคะแนนมากไปน้อย · ข้อมูลจาก${src} · อ่านได้ ${list.length} แถว</p>
+      <p class="sub">เรียงจากคะแนนมากไปน้อย · ข้อมูลจาก${src} · อ่านได้ ${list.length} แถว<br>
+        ขีด — คือคนที่เล่นก่อนมีระบบคะแนน จึงไม่มีคะแนนเก็บไว้</p>
       <div class="boardscroll"><div class="rows">${rankRows(list, mySerial)}</div></div>
     </div>`;
 }
@@ -2650,7 +2651,7 @@ function bestHTML(list){
       ${list.map((r,i) => `<div class="lbrow">
         <b style="width:26px;text-align:center">${MEDAL[i]||(i+1)}</b>${avatar(r)}
         <span class="who">${esc(r.name||"ไม่ระบุชื่อ")}<small>${esc(r.type||"")}${r.when ? " · " + esc(r.when) : ""} · ทายกลิ่น ${r.score}/${SMELL.length}</small></span>
-        <span class="sc">${r.points != null ? r.points + " คะแนน" : r.score + "/" + SMELL.length}</span></div>`).join("")}
+        <span class="sc">${r.points != null ? r.points + " คะแนน" : "—"}</span></div>`).join("")}
     </div>
     <p class="sub" style="margin-top:12px">นับรวมทุกคนตั้งแต่เปิดกิจกรรม · เท่ากันให้คนที่ทำได้ก่อนอยู่อันดับสูงกว่า</p></div>`;
 }
