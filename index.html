@@ -126,6 +126,16 @@ header .top{background:rgba(255,255,255,.72);backdrop-filter:blur(14px);
 .cwinfo .tp span i{font-style:normal;color:var(--ink);font-weight:600}
 .cw .navs svg{width:22px;height:22px;stroke:#fff;fill:none;stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round}
 @keyframes scrollDown{0%{transform:translateY(-100%)}100%{transform:translateY(200%)}}
+.plays{display:flex;align-items:center;gap:14px;margin-top:14px;padding:14px 18px;
+  border-radius:var(--r-lg);background:var(--surface);border:1px solid rgba(20,20,15,.08);
+  box-shadow:var(--shadow-s)}
+.plays .big{font-size:30px;font-weight:700;line-height:1;letter-spacing:-.03em;color:var(--green)}
+.plays .lab{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--ink-3);margin-top:4px}
+.plays .mid{flex:1;min-width:0}
+.plays .mid b{display:block;font-size:15px;line-height:1.4}
+.plays .mid span{display:block;font-size:12.5px;color:var(--ink-3);line-height:1.5;margin-top:2px}
+.plays .dot{width:7px;height:7px;border-radius:7px;background:var(--green);flex:none;
+  box-shadow:0 0 0 4px rgba(30,122,61,.16)}
 .scrollhint{display:flex;flex-direction:column;align-items:center;gap:8px;margin:22px 0 4px;
   font-size:10.5px;letter-spacing:.3em;text-transform:uppercase;color:var(--ink-3)}
 .scrollhint u{display:block;width:1px;height:38px;background:var(--line-2);overflow:hidden;
@@ -457,7 +467,7 @@ footer{margin-top:30px;padding-top:16px;border-top:1px dashed var(--line-2);
   <footer>
     บริษัท ไชยจันลา จำกัด · RANGSAN Academy · SAO Café · RANGSAN Coffee<br>
     จองรอบถัดไป LINE @saocafe · IG saocafe_official<br>
-    <span style="opacity:.55">v64 · 11 ธ.ค. 2569</span>
+    <span style="opacity:.55">v65 · 11 ธ.ค. 2569</span>
   </footer>
 </div>
 <div class="lib" id="lib"><div class="libbox" id="libBox"></div></div>
@@ -892,7 +902,7 @@ function exportLog(){
   el.download = "byt-players.csv";
   el.click();
 }
-const APP_VER = "v64 · 11 ธ.ค. 2569";
+const APP_VER = "v65 · 11 ธ.ค. 2569";
 async function pullCentral(url){
   if(!url) return null;
   try{
@@ -1759,6 +1769,13 @@ function vStart(){
             <p>16 บุคลิกภาพ · 1 กลิ่นเฉพาะตัว · 1 แก้วในแบบของคุณ</p>
           </div>
         </div>`}
+    <div class="plays" id="playsBox">
+      <div><div class="big" id="playsToday">${logStats().today}</div><div class="lab">วันนี้</div></div>
+      <div class="mid">
+        <b><span class="dot"></span> มีคนมาเล่นกิจกรรมนี้แล้ว</b>
+        <span id="playsAll">สะสมทั้งหมด ${logStats().all} คน</span>
+      </div>
+    </div>
     <span class="tag">เริ่มจากชื่อของคุณ</span>
     <input id="nm" type="text" placeholder="ชื่อเล่นของคุณ" autocomplete="off" aria-label="ชื่อเล่นของคุณ">
     <div class="divider">โลกกลิ่นทั้ง 4 ใบ</div>
@@ -1782,6 +1799,13 @@ function vStart(){
   const inp = document.getElementById("nm");
   const start = () => { S.name = inp.value.trim() || "คุณ"; S.qi=0; S.ans=[]; go("quiz"); };
   cwBind();
+  remoteStats().then(rs => {
+    if(!rs) return;
+    const t = document.getElementById("playsToday"), a = document.getElementById("playsAll");
+    if(t) t.textContent = rs.today;
+    if(a) a.textContent = `สะสมทั้งหมด ${rs.all} คน` +
+      (rs.bestType ? ` · ไทป์ที่มาบ่อยสุด ${rs.bestType}` : "");
+  });
   const lo = document.getElementById("libOpen");
   if(lo) lo.onclick = openLib;
   bar("เลื่อนลงอ่านให้ครบก่อน", start, true);
