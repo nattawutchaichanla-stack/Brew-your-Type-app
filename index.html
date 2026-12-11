@@ -471,7 +471,7 @@ footer{margin-top:30px;padding-top:16px;border-top:1px dashed var(--line-2);
   <footer>
     บริษัท ไชยจันลา จำกัด · RANGSAN Academy · SAO Café · RANGSAN Coffee<br>
     จองรอบถัดไป LINE @saocafe · IG saocafe_official<br>
-    <span style="opacity:.55">v66 · 11 ธ.ค. 2569</span>
+    <span style="opacity:.55">v67 · 11 ธ.ค. 2569</span>
   </footer>
 </div>
 <div class="lib" id="lib"><div class="libbox" id="libBox"></div></div>
@@ -906,7 +906,7 @@ function exportLog(){
   el.download = "byt-players.csv";
   el.click();
 }
-const APP_VER = "v66 · 11 ธ.ค. 2569";
+const APP_VER = "v67 · 11 ธ.ค. 2569";
 async function pullCentral(url){
   if(!url) return null;
   try{
@@ -1066,7 +1066,8 @@ async function loadCFG(){
   CFG.hasRemote = !!(remote || baked);
   CFG.hasLocal = !!local;
   applyCFG();
-  render();
+  const prev = readSession();
+  if(prev) askResume(prev); else render();
   stockLoad().then(() => {});
 }
 function exportCFG(){
@@ -1112,7 +1113,9 @@ function applyCFG(){
   if(mk && CFG.img.logo && !mk.dataset.custom){
     mk.dataset.custom = "1";
     mk.innerHTML = `<img src="${CFG.img.logo}" alt="SAO CAFÉ" style="height:30px;width:auto;border-radius:6px">`;
-    bindAdminTap();
+    document.addEventListener("visibilitychange", () => { if(document.hidden) saveSession(); });
+window.addEventListener("pagehide", saveSession);
+bindAdminTap();
   }
   const f = document.querySelector("footer");
   if(f) f.innerHTML = `บริษัท ไชยจันลา จำกัด · RANGSAN Academy · SAO Café · RANGSAN Coffee<br>
@@ -1587,7 +1590,36 @@ function bar(label, fn, disabled){
     <span class="arw"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg></span>`;
   cta.disabled = !!disabled; cta.onclick = fn;
 }
-function go(name){ S.screen = SCREENS.indexOf(name); render(); window.scrollTo(0,0); }
+/* ---------- จำความคืบหน้าไว้ เผื่อปัดแอปทิ้งหรือจอดับ ---------- */
+const SESS_KEY = "byt-session-v1";
+const SESS_MAX = 6 * 60 * 60 * 1000;     /* เก็บไว้ 6 ชั่วโมง */
+function saveSession(){
+  try{
+    if(!S.screen){ localStorage.removeItem(SESS_KEY); return; }
+    const keep = {};
+    Object.keys(S).forEach(k => {
+      if(k === "photoFile" || k === "photoURL") return;   /* รูปเก็บข้ามรอบไม่ได้ */
+      keep[k] = S[k];
+    });
+    keep._at = Date.now();
+    localStorage.setItem(SESS_KEY, JSON.stringify(keep));
+  }catch(e){}
+}
+function readSession(){
+  try{
+    const s = JSON.parse(localStorage.getItem(SESS_KEY) || "null");
+    if(!s || !s.screen) return null;
+    if(Date.now() - (s._at || 0) > SESS_MAX){ localStorage.removeItem(SESS_KEY); return null; }
+    return s;
+  }catch(e){ return null; }
+}
+function clearSession(){ try{ localStorage.removeItem(SESS_KEY); }catch(e){} }
+function resumeSession(s){
+  Object.keys(s).forEach(k => { if(k !== "_at") S[k] = s[k]; });
+  S.photoFile = null; S.photoURL = "";
+  render(); window.scrollTo(0,0);
+}
+function go(name){ S.screen = SCREENS.indexOf(name); render(); window.scrollTo(0,0); saveSession(); }
 function optRow(v,pressed){
   return `<button class="opt" aria-pressed="${pressed?"true":"false"}" data-v="${esc(v)}">
     ${icon(v)}<span class="txt">${esc(v)}</span></button>`;
@@ -1758,6 +1790,27 @@ function pullUpWords(root){
     ).join("<br>");
   });
 }
+function askResume(s){
+  const step = (SCREENS[s.screen] || "").toString();
+  const label = {quiz:"กำลังทำแบบทดสอบ ข้อ " + ((s.qi||0)+1), world:"ดูผลไทป์ของตัวเอง",
+    build:"เลือกวัตถุดิบ", roulette:"หมุนวงล้อกลิ่น", name:"ตั้งชื่อกลิ่น",
+    smell:"เล่นเกมทายกลิ่น", tea:"เลือกชาไทย", card:"ดูการ์ดสรุป"}[step] || "กลางคัน";
+  const ago = Math.max(1, Math.round((Date.now() - (s._at||Date.now()))/60000));
+  document.getElementById("fill").style.width = "0%";
+  document.getElementById("count").innerHTML = "start";
+  app.innerHTML = `
+    <div class="band"><div class="noise"></div><div class="in">
+      <div class="kicker">Welcome back</div>
+      <h2>ยังทำค้างอยู่นะ</h2>
+      <p>เมื่อ ${ago} นาทีที่แล้ว ${esc(s.name ? s.name + " " : "")}${esc(label)} · ทำต่อจากตรงนั้นได้เลย</p>
+    </div></div>
+    <button class="opt" id="rsGo"><span class="txt">ทำต่อจากที่ค้างไว้</span><span class="tick"></span></button>
+    <button class="link" id="rsNew">เริ่มใหม่ตั้งแต่ต้น</button>
+    <div class="divider">รูปที่เคยแนบต้องใส่ใหม่</div>`;
+  bar("ทำต่อจากที่ค้างไว้", () => resumeSession(s));
+  document.getElementById("rsGo").onclick = () => resumeSession(s);
+  document.getElementById("rsNew").onclick = () => { clearSession(); render(); window.scrollTo(0,0); };
+}
 function render(){
   window.onscroll = null;
   document.getElementById("fill").style.width = (S.screen/(SCREENS.length-1)*100)+"%";
@@ -1766,6 +1819,7 @@ function render(){
   ({start:vStart,quiz:vQuiz,world:vWorld,build:vBuild,roulette:vRoulette,
     name:vName,smell:vSmell,tea:vTea,card:vCard})[SCREENS[S.screen]]();
   pullUpWords(app);
+  saveSession();
   let d = 0;
   Array.from(app.children).forEach(el => {
     if(el.classList.contains("bi")) return;
@@ -2676,6 +2730,7 @@ function vCard(){
     if(S.photoURL) URL.revokeObjectURL(S.photoURL);
     Object.assign(S,{name:"",qi:0,ans:[],counts:null,logged:false,deducted:[],serialTmp:String(Date.now()),photoFile:null,photoURL:"",type:"",picks:[],touch:"",forced:"",rerolled:false,
       smellI:0,smellScore:0,scent:"",tea:"",sweet:"",top:"",serial:""});
+    clearSession();
     go("start");
   });
 }
